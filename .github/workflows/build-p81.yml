@@ -16,6 +16,9 @@ jobs:
       uses: actions/setup-dotnet@v1
       with:
         dotnet-version: 5.0.x
+        source-url: https://nuget.pkg.github.com/<organization>/index.json
+      env:
+        NUGET_AUTH_TOKEN: ${{secrets.GITHUB_TOKEN}}
     - name: Restore MagicOnion.Server dependencies
       run: dotnet restore
       working-directory: src/MagicOnion.Server
@@ -26,7 +29,7 @@ jobs:
       run: dotnet pack -c Release
       working-directory: src/MagicOnion.Server
     - name: Publish to GitHub registry
-      run: dotnet nuget push src/MagicOnion.Server/bin/Release/*.nupkg -k ${GITHUB_TOKEN} -s https://nuget.pkg.github.com/safervpn/index.json --skip-duplicate 
+      run: dotnet nuget push src/MagicOnion.Server/bin/Release/*.nupkg --skip-duplicate --no-symbols true
     - name: Restore MagicOnion.Client dependencies
       run: dotnet restore
       working-directory: src/MagicOnion.Client
@@ -37,7 +40,4 @@ jobs:
       run: dotnet pack -c Release
       working-directory: src/MagicOnion.Client
     - name: Publish to GitHub registry
-      run: dotnet nuget push src/MagicOnion.Client/bin/Release/*.nupkg -k ${GITHUB_TOKEN} -s https://nuget.pkg.github.com/safervpn/index.json --skip-duplicate 
-
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: dotnet nuget push src/MagicOnion.Client/bin/Release/*.nupkg --skip-duplicate --no-symbols true
