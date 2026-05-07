@@ -22,7 +22,7 @@ env:
 
 jobs:
   update-packagejson:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     env:
       TARGET_FILE: ./src/MagicOnion.Client.Unity/Assets/Scripts/MagicOnion/package.json
     outputs:
@@ -75,9 +75,17 @@ jobs:
           branch: ${{ env.DRY_RUN_BRANCH_PREFIX }}-${{ env.GIT_TAG }}
           tags: false
 
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   build-dotnet:
     needs: [update-packagejson]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     timeout-minutes: 10
     steps:
       - run: echo ${{ needs.update-packagejson.outputs.sha }}
@@ -128,9 +136,17 @@ jobs:
           name: moc.${{ env.GIT_TAG }}.zip
           path: ./moc.${{ env.GIT_TAG }}.zip
 
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   build-dotnet-experimental:
     needs: [update-packagejson]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     timeout-minutes: 10
     steps:
       - uses: actions/setup-dotnet@871f041373faaad213a635d9afb62905ec029bbb # v1
@@ -144,6 +160,14 @@ jobs:
           name: nuget-experimental
           path: ./publish/
 
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   build-unity:
     needs: [update-packagejson]
     strategy:
@@ -152,7 +176,7 @@ jobs:
         include:
           - unity: 2019.3.9f1
             license: UNITY_LICENSE_2019
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@ee0669bd1cc54295c223e0bb666b733df41de1c5 # v2
@@ -188,11 +212,19 @@ jobs:
           name: MagicOnion.Client.Unity.unitypackage
           path: ./src/MagicOnion.Client.Unity/MagicOnion.Client.Unity.unitypackage
 
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   create-release:
     if: github.event.inputs.dry_run == 'false'
     needs:
       [update-packagejson, build-dotnet, build-dotnet-experimental, build-unity]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     steps:
       - uses: actions/setup-dotnet@871f041373faaad213a635d9afb62905ec029bbb # v1
         with:
@@ -231,13 +263,29 @@ jobs:
           asset_name: MagicOnion.Client.Unity.unitypackage
           asset_content_type: application/octet-stream
 
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   cleanup:
     if: github.event.inputs.dry_run == 'true'
     needs: [build-dotnet, build-unity]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     steps:
       - name: Delete branch
         uses: dawidd6/action-delete-branch@d1efac9a6f7a9b408d4e8ff663a99c1fbac17b3f # v3
         with:
           github_token: ${{ github.token }}
           branches: ${{ env.DRY_RUN_BRANCH_PREFIX }}-${{ env.GIT_TAG }}
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+

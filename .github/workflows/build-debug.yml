@@ -18,7 +18,7 @@ env:
 
 jobs:
   build-dotnet:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
 
     timeout-minutes: 10
     steps:
@@ -42,8 +42,16 @@ jobs:
       - run: dotnet test ./tests/MagicOnion.Server.Tests/ -c Debug
       - run: dotnet test ./tests/MagicOnion.Generator.Tests/ -c Debug
 
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
   build-dotnet-experimental:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@ee0669bd1cc54295c223e0bb666b733df41de1c5 # v2
@@ -51,6 +59,14 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet build ./src/MagicOnion.Server.OpenTelemetry/ -c Debug
+
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
 
   build-unity:
     if: "((github.event_name == 'push' && github.repository_owner == 'Cysharp') || startsWith(github.event.pull_request.head.label, 'Cysharp:'))"
@@ -64,7 +80,7 @@ jobs:
             license: UNITY_LICENSE_2019
           - unity: 2020.1.12f1
             license: UNITY_LICENSE_2020
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@ee0669bd1cc54295c223e0bb666b733df41de1c5 # v2
@@ -105,3 +121,11 @@ jobs:
         with:
           name: MagicOnion.Client.Unity.${{ matrix.unity }}.unitypackage
           path: ./src/MagicOnion.Client.Unity/MagicOnion.Client.Unity.unitypackage
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+

@@ -6,7 +6,7 @@ on:
 
 jobs:
   stale:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ACTIONS_RUNNER }}
     steps:
       - uses: actions/stale@98ed4cb500039dbcccf4bd9bedada4d0187f2757 # v3
         with:
@@ -22,3 +22,11 @@ jobs:
           exempt-issue-labels: "wip"
           exempt-pr-labels: "wip"
           remove-stale-when-updated: true
+
+      - name: Push metrics
+        if: always()
+        continue-on-error: true
+        uses: perimeter-81/actions/actions/monitoring/push_metrics@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
